@@ -1,0 +1,8 @@
+{
+  "name": "blossom-frame",
+  "version": "0.1.0",
+  "description": "A plum, coral and gold cherry-blossom theme, with Claude's C monogram in a side panel and a reading panel for files",
+  "author": { "name": "Aritheia71" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

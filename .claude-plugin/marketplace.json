@@ -1,0 +1,13 @@
+{
+  "name": "blossom-frame",
+  "owner": {
+    "name": "Aritheia71"
+  },
+  "plugins": [
+    {
+      "name": "blossom-frame",
+      "source": "./"
+    }
+  ],
+  "description": "Blossom Frame: a plum, coral and gold cherry-blossom theme for the Claude app"
+}
