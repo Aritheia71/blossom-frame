@@ -42,6 +42,22 @@ The theme shows in the desktop and mobile apps. The terminal draws no themes.
 | `/monogram` | Opens the C monogram panel again after you close it |
 | `/read <path>` | Opens a text or Markdown file in the reading panel |
 
+## What the code does
+
+The theme is one hooks module, `hooks/register.tsx`. It runs inside Claude's own plugin engine, which gives it no direct access to your computer: everything goes through the engine. It sends nothing over the network and runs no programs. Its hooks:
+
+- **When a session starts** (`session.start`): sets the theme (colours, background and message style), registers the `/monogram` and `/read` commands, and opens the C monogram panel.
+- **Background** (`ui.render` on `Backdrop`): draws the blossom frame, a vector drawing stored in `hooks/scene.ts`.
+- **Monogram panel** (`ui.render` on the `monogram` pane): reads `assets/monogram-c.png` from the plugin's own folder and shows it.
+- **`/monogram`** (`command.run`): opens the monogram panel again.
+- **`/read <path>`** (`command.run`, and `ui.render` on the `reading` pane): reads only the file you name, keeps its text for the session, and shows it in the reading panel. It never changes or sends the file.
+
+Other files:
+
+- `hooks/make-colors.js`: builds the full colour palette from a few colours. It comes from Anthropic's plugin toolkit and is generated; leave it as it is.
+- `tools/gen_scene.py`: makes `hooks/scene.ts`. You only run it yourself, if you want to change the background. The theme never runs it.
+- `tests/look.test.tsx`: tests, run with `claude plugin test`.
+
 ## Changing the background
 
 The background is a vector drawing made by `tools/gen_scene.py`. Edit it, then run
