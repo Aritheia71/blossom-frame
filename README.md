@@ -26,7 +26,12 @@ From a shell:
 claude plugin install blossom-frame --marketplace Aritheia71/blossom-frame
 ```
 
-In the desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `Aritheia71/blossom-frame`, then **Add plugin**.
+In the desktop app:
+
+1. Click **Plugins** in the left sidebar.
+2. Click **Add** (top right), and add the marketplace `Aritheia71/blossom-frame`.
+3. **Blossom frame** appears in the list: click **Add to this computer**.
+4. Start a new session (**+ New**) so the theme loads.
 
 The theme shows in the desktop and mobile apps. The terminal draws no themes.
 
