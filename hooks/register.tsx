@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register, ThemeSetArgs, ThemeStyle } from 'claude-code'
+import type { EngineInterface, Register, ThemeSetArgs, ThemeStyle } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
 import { SCENE } from './scene'
@@ -72,6 +72,24 @@ let picture: string | undefined
 const READ_PANE = 'reading'
 const reading = atom({ plugin: 'blossom-frame', key: 'reading' } as const, null, { shape: 'reading-1' })
 
+// Only the desktop and mobile apps draw themes and pictures. Elsewhere (VS Code,
+// a terminal) the mod stays silent: no status line, no log, no monogram panel.
+const DRAWS = ['desktop', 'mobile'] as const
+
+function drawsHere(surfaces: readonly string[]): boolean {
+  return surfaces.some(s => (DRAWS as readonly string[]).includes(s))
+}
+
+let panelShown = false
+
+async function showPanel($: EngineInterface): Promise<void> {
+  if (panelShown) {
+    return
+  }
+  const opened = await $.ui.open({ id: PANE, title: TITLE, backgroundColor: PLUM })
+  panelShown = opened.isPlaced
+}
+
 export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
@@ -81,31 +99,39 @@ export const register: Register = on => {
       $.ui.toast(unpainted)
     }
 
-    let set
     try {
-      set = await $.theme.set(LOOK)
-    } catch (error) {
-      $.ui.log(String(error))
-      set = await $.theme.set(LOOK_PLAIN)
-    }
-
-    if (!set.isDrawn) {
-      $.ui.status(set.reason)
+      await $.theme.set(LOOK)
+    } catch {
+      // An older app that doesn't take message styles: set the look without them.
+      await $.theme.set(LOOK_PLAIN)
     }
 
     await $.command.register({ name: 'read', description: 'Open a text or Markdown file in the reading panel: /read <path>' })
     await $.command.register({ name: 'monogram', description: "Show Claude's C monogram panel" })
-    const opened = await $.ui.open({ id: PANE, title: TITLE, backgroundColor: PLUM })
 
-    if (!opened.isPlaced) {
-      $.ui.log(`monogram panel: ${opened.reason}`)
+    if (drawsHere(await $.session.surfaces())) {
+      await showPanel($)
     }
 
     return next(e)
   })
 
+  // The desktop or mobile app can join after the session started.
+  for (const surface of DRAWS) {
+    on('session.attach', { surface }, async ($, e, next) => {
+      const joined = await next(e)
+      await showPanel($)
+
+      return joined
+    })
+  }
+
   on('command.run', { command: 'monogram' }, async $ => {
+    if (!drawsHere(await $.session.surfaces())) {
+      return { text: 'The C monogram shows in the Claude desktop and mobile apps.' }
+    }
     const opened = await $.ui.open({ id: PANE, title: TITLE, focus: true, backgroundColor: PLUM })
+    panelShown = opened.isPlaced
 
     return { text: opened.isPlaced ? 'Monogram panel opened.' : `The monogram panel could not open: ${opened.reason}` }
   })

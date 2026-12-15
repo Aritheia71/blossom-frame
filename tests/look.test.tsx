@@ -52,3 +52,38 @@ test('/read shows a file in the reading panel', async ($, on) => {
   expect(JSON.stringify(md)).toContain('Two files per task.')
   await ui.unmount()
 })
+
+async function startIn($: any, on: any, surfaces: string[]) {
+  const opened: string[] = []
+  const said: string[] = []
+  on('session.surfaces', () => ({ value: surfaces }) as never)
+  on('theme.set', () => ({ value: { isDrawn: false, reason: 'no app draws themes here' } }) as never)
+  on('command.register', () => ({ value: {} }) as never)
+  on('ui.open', (_: unknown, e: { id: string }) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } } as never
+  })
+  on('ui.status', (_: unknown, e: unknown) => {
+    said.push(JSON.stringify(e))
+    return { value: {} } as never
+  })
+  on('ui.log', (_: unknown, e: unknown) => {
+    said.push(JSON.stringify(e))
+    return { value: {} } as never
+  })
+  on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: surfaces[0], isInteractive: true })
+  return { opened, said }
+}
+
+test('in VS Code the theme stays silent and opens no panel', async ($, on) => {
+  const { opened, said } = await startIn($, on, ['vscode'])
+  expect(opened).toEqual([])
+  expect(said).toEqual([])
+})
+
+test('in the desktop app the monogram panel opens', async ($, on) => {
+  const { opened, said } = await startIn($, on, ['desktop'])
+  expect(opened).toEqual(['monogram'])
+  expect(said).toEqual([])
+})
